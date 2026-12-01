@@ -1,5 +1,6 @@
 
 using System;
+using System.Linq;
 using system_books.Models;
 using system_books.Services;
 using system_books.Data;
@@ -12,189 +13,227 @@ namespace system_books.Examples
         public static void MostrarDemostracion()
         {
             Console.WriteLine("\n====================================");
-            Console.WriteLine(" PRUEBAS DE LOS SERVICIOS");
+            Console.WriteLine(" PRUEBAS DE LOS SERVICIOS CON SQLITE");
             Console.WriteLine("====================================");
 
-            // 1. LIBROS
-            Database database = new Database();
-            database.Initialize();
+            try
+            {
+                Database database = new Database();
+                database.Initialize();
 
-            ILibroRepository libroRepository = new LibroRepository(database);
-            LibroService libroService = new LibroService(libroRepository);
+                // 1. LIBROS
+                ILibroRepository libroRepository =
+                    new LibroRepository(database);
 
-            Libro libro1 = new Libro(
-                1, "Cien años de soledad", "Gabriel García Márquez",
-                "ISBN001", 1967);
+                LibroService libroService =
+                    new LibroService(libroRepository);
 
-            Libro libro2 = new Libro(
-                2, "El principito", "Antoine de Saint-Exupéry",
-                "ISBN002", 1943);
+                string identificador =
+                    Guid.NewGuid().ToString("N").Substring(0, 8);
 
-            Libro libro3 = new Libro(
-                3, "Don Quijote de la Mancha", "Miguel de Cervantes",
-                "ISBN003", 1605);
+                string isbn1 = "ISBN-" + identificador + "-01";
+                string isbn2 = "ISBN-" + identificador + "-02";
 
-            libro3.Disponible = false;
+                Libro libro1 = new Libro(
+                    0,
+                    "Cien años de soledad",
+                    "Gabriel García Márquez",
+                    isbn1,
+                    1967);
 
-            libroService.AgregarLibro(libro1);
-            libroService.AgregarLibro(libro2);
-            libroService.AgregarLibro(libro3);
+                Libro libro2 = new Libro(
+                    0,
+                    "El principito",
+                    "Antoine de Saint-Exupéry",
+                    isbn2,
+                    1943);
 
-            Console.WriteLine("\nTodos los libros:");
-            foreach (Libro libro in libroService.ObtenerTodos())
-                Console.WriteLine(libro.ResumenCorto());
+                libroService.AgregarLibro(libro1);
+                libroService.AgregarLibro(libro2);
 
-            Console.WriteLine("\nBuscar libro por ISBN001:");
-            Libro? libroEncontrado = libroService.BuscarPorISBN("ISBN001");
-            Console.WriteLine(libroEncontrado?.ResumenCorto() ?? "Libro no encontrado.");
+                Libro? libroGuardado1 = libroService
+                    .ObtenerTodos()
+                    .FirstOrDefault(l => l.ISBN == isbn1);
 
-            Console.WriteLine("\nBuscar libros por título 'principito':");
-            foreach (Libro libro in libroService.BuscarPorTitulo("principito"))
-                Console.WriteLine(libro.ResumenCorto());
+                Libro? libroGuardado2 = libroService
+                    .ObtenerTodos()
+                    .FirstOrDefault(l => l.ISBN == isbn2);
 
-            Console.WriteLine("\nBuscar libros por autor 'Cervantes':");
-            foreach (Libro libro in libroService.BuscarPorAutor("Cervantes"))
-                Console.WriteLine(libro.ResumenCorto());
+                if (libroGuardado1 == null || libroGuardado2 == null)
+                {
+                    throw new InvalidOperationException(
+                        "No fue posible recuperar los libros registrados.");
+                }
 
-            Console.WriteLine("\nLibros ordenados por título:");
-            foreach (Libro libro in libroService.OrdenarPorTitulo())
-                Console.WriteLine(libro.Titulo);
+                Console.WriteLine("\nLIBROS REGISTRADOS:");
 
-            Console.WriteLine("\nLibros ordenados por año de publicación:");
-            foreach (Libro libro in libroService.OrdenarPorAnio())
-                Console.WriteLine($"{libro.AnioPublicacion} - {libro.Titulo}");
+                foreach (Libro libro in libroService.ObtenerTodos())
+                    Console.WriteLine(libro.ResumenCorto());
 
-            Console.WriteLine("\nIndicadores de libros:");
-            Console.WriteLine($"Total: {libroService.ObtenerTotalLibros()}");
-            Console.WriteLine($"Disponibles: {libroService.ObtenerLibrosDisponibles()}");
-            Console.WriteLine($"Prestados: {libroService.ObtenerLibrosPrestados()}");
+                Console.WriteLine("\nBuscar por ISBN:");
+                Console.WriteLine(
+                    libroService.BuscarPorISBN(isbn1)?.ResumenCorto()
+                    ?? "Libro no encontrado.");
 
-            // Prueba de eliminación de libro
-            Console.WriteLine("\nEliminar libro ISBN002:");
-            bool libroEliminado = libroService.EliminarLibro("ISBN002");
-            Console.WriteLine(libroEliminado
-                ? "Libro eliminado correctamente."
-                : "No se encontró el libro.");
+                Console.WriteLine("\nLibros ordenados por título:");
 
-            Console.WriteLine("\nLibros restantes:");
-            foreach (Libro libro in libroService.ObtenerTodos())
-                Console.WriteLine(libro.ResumenCorto());
+                foreach (Libro libro in libroService.OrdenarPorTitulo())
+                    Console.WriteLine(libro.Titulo);
 
-            // 2. USUARIOS
-            IUsuarioRepository usuarioRepository = new UsuarioRepository(database);
-            UsuarioService usuarioService = new UsuarioService(usuarioRepository);
+                Console.WriteLine("\nIndicadores de libros:");
+                Console.WriteLine(
+                    $"Total: {libroService.ObtenerTotalLibros()}");
 
-            Usuario usuario1 = new Usuario(1, "Carlos", "Pérez",
-                "carlos@gmail.com", "3001111111");
+                Console.WriteLine(
+                    $"Disponibles: {libroService.ObtenerLibrosDisponibles()}");
 
-            Usuario usuario2 = new Usuario(2, "Ana", "Gómez",
-                "ana@gmail.com", "3002222222");
+                Console.WriteLine(
+                    $"Prestados: {libroService.ObtenerLibrosPrestados()}");
 
-            Usuario usuario3 = new Usuario(3, "Luis", "Rodríguez",
-                "luis@gmail.com", "3003333333");
+                // 2. USUARIOS
+                IUsuarioRepository usuarioRepository =
+                    new UsuarioRepository(database);
 
-            usuario3.Activo = false;
+                UsuarioService usuarioService =
+                    new UsuarioService(usuarioRepository);
 
-            usuarioService.AgregarUsuario(usuario1);
-            usuarioService.AgregarUsuario(usuario2);
-            usuarioService.AgregarUsuario(usuario3);
+                string correo1 = "carlos" + identificador + "@gmail.com";
+                string correo2 = "ana" + identificador + "@gmail.com";
 
-            Console.WriteLine("\nTodos los usuarios:");
-            foreach (Usuario usuario in usuarioService.ObtenerTodos())
-                Console.WriteLine(usuario.ResumenCorto());
+                Usuario usuario1 = new Usuario(
+                    0,
+                    "Carlos",
+                    "Pérez",
+                    correo1,
+                    "3001111111");
 
-            Console.WriteLine("\nBuscar usuario por ID 1:");
-            Usuario? usuarioEncontrado = usuarioService.BuscarPorId(1);
-            Console.WriteLine(usuarioEncontrado?.ResumenCorto() ?? "Usuario no encontrado.");
+                Usuario usuario2 = new Usuario(
+                    0,
+                    "Ana",
+                    "Gómez",
+                    correo2,
+                    "3002222222");
 
-            Console.WriteLine("\nBuscar usuarios por nombre 'Ana':");
-            foreach (Usuario usuario in usuarioService.BuscarPorNombre("Ana"))
-                Console.WriteLine(usuario.ResumenCorto());
+                usuarioService.AgregarUsuario(usuario1);
+                usuarioService.AgregarUsuario(usuario2);
 
-            Console.WriteLine("\nUsuarios ordenados por nombre:");
-            foreach (Usuario usuario in usuarioService.OrdenarPorNombre())
-                Console.WriteLine(usuario.ResumenCorto());
+                Usuario? usuarioGuardado1 = usuarioService
+                    .ObtenerTodos()
+                    .FirstOrDefault(u => u.Correo == correo1);
 
-            Console.WriteLine("\nIndicadores de usuarios:");
-            Console.WriteLine($"Total: {usuarioService.ObtenerTotalUsuarios()}");
-            Console.WriteLine($"Activos: {usuarioService.ObtenerUsuariosActivos()}");
-            Console.WriteLine($"Inactivos: {usuarioService.ObtenerUsuariosInactivos()}");
+                Usuario? usuarioGuardado2 = usuarioService
+                    .ObtenerTodos()
+                    .FirstOrDefault(u => u.Correo == correo2);
 
-            // Prueba de eliminación de usuario
-            Console.WriteLine("\nEliminar usuario ID 3:");
-            bool usuarioEliminado = usuarioService.EliminarUsuario(3);
-            Console.WriteLine(usuarioEliminado
-                ? "Usuario eliminado correctamente."
-                : "No se encontró el usuario.");
+                if (usuarioGuardado1 == null || usuarioGuardado2 == null)
+                {
+                    throw new InvalidOperationException(
+                        "No fue posible recuperar los usuarios registrados.");
+                }
 
-            Console.WriteLine("\nUsuarios restantes:");
-            foreach (Usuario usuario in usuarioService.ObtenerTodos())
-                Console.WriteLine(usuario.ResumenCorto());
+                Console.WriteLine("\nUSUARIOS REGISTRADOS:");
 
-            // 3. PRÉSTAMOS
-            IPrestamoRepository prestamoRepository = new PrestamoRepository(database);
-            PrestamoService prestamoService = new PrestamoService(prestamoRepository);
+                foreach (Usuario usuario in usuarioService.ObtenerTodos())
+                    Console.WriteLine(usuario.ResumenCorto());
 
-            Prestamo prestamo1 = new Prestamo(
-                1, libro1, usuario1, DateTime.Now.AddDays(-3),
-                DateTime.Now.AddDays(7));
+                Console.WriteLine("\nBuscar usuario por ID:");
 
-            prestamo1.Estado = EstadoPrestamo.Activo;
+                Console.WriteLine(
+                    usuarioService.BuscarPorId(usuarioGuardado1.Id)
+                    ?.ResumenCorto() ?? "Usuario no encontrado.");
 
-            Prestamo prestamo2 = new Prestamo(
-                2, libro2, usuario2, DateTime.Now.AddDays(-15),
-                DateTime.Now.AddDays(-5));
+                Console.WriteLine("\nIndicadores de usuarios:");
 
-            prestamo2.Estado = EstadoPrestamo.Vencido;
+                Console.WriteLine(
+                    $"Total: {usuarioService.ObtenerTotalUsuarios()}");
 
-            Prestamo prestamo3 = new Prestamo(
-                3, libro3, usuario3, DateTime.Now.AddDays(-10),
-                DateTime.Now.AddDays(-3));
+                Console.WriteLine(
+                    $"Activos: {usuarioService.ObtenerUsuariosActivos()}");
 
-            prestamo3.Estado = EstadoPrestamo.Devuelto;
-            prestamo3.FechaDevolucion = DateTime.Now.AddDays(-2);
+                Console.WriteLine(
+                    $"Inactivos: {usuarioService.ObtenerUsuariosInactivos()}");
 
-            prestamoService.AgregarPrestamo(prestamo1);
-            prestamoService.AgregarPrestamo(prestamo2);
-            prestamoService.AgregarPrestamo(prestamo3);
+                // 3. PRÉSTAMOS
+                IPrestamoRepository prestamoRepository =
+                    new PrestamoRepository(database);
 
-            Console.WriteLine("\nTodos los préstamos:");
-            foreach (Prestamo prestamo in prestamoService.ObtenerTodos())
-                Console.WriteLine(prestamo.ResumenCorto());
+                PrestamoService prestamoService =
+                    new PrestamoService(prestamoRepository);
 
-            Console.WriteLine("\nBuscar préstamo por ID 1:");
-            Prestamo? prestamoEncontrado = prestamoService.BuscarPorId(1);
-            Console.WriteLine(prestamoEncontrado?.ResumenCorto() ?? "Préstamo no encontrado.");
+                Prestamo prestamo1 = new Prestamo(
+                    0,
+                    libroGuardado1,
+                    usuarioGuardado1,
+                    DateTime.Now,
+                    DateTime.Now.AddDays(15));
 
-            Console.WriteLine("\nBuscar préstamos vencidos:");
-            foreach (Prestamo prestamo in prestamoService.BuscarVencidos())
-                Console.WriteLine(prestamo.ResumenCorto());
+                Prestamo prestamo2 = new Prestamo(
+                    0,
+                    libroGuardado2,
+                    usuarioGuardado2,
+                    DateTime.Now,
+                    DateTime.Now.AddDays(15));
 
-            Console.WriteLine("\nPréstamos ordenados por fecha de vencimiento:");
-            foreach (Prestamo prestamo in prestamoService.OrdenarPorFechaVencimiento())
-                Console.WriteLine(prestamo.ResumenCorto());
+                int idPrestamo1 =
+                    prestamoService.AgregarPrestamo(prestamo1);
 
-            Console.WriteLine("\nIndicadores de préstamos:");
-            Console.WriteLine($"Total: {prestamoService.ObtenerTotalPrestamos()}");
-            Console.WriteLine($"Activos: {prestamoService.ObtenerPrestamosActivos()}");
-            Console.WriteLine($"Vencidos: {prestamoService.ObtenerPrestamosVencidos()}");
-            Console.WriteLine($"Devueltos: {prestamoService.ObtenerPrestamosDevueltos()}");
-            Console.WriteLine($"Promedio de días: {prestamoService.ObtenerPromedioDiasPrestamo()}");
+                int idPrestamo2 =
+                    prestamoService.AgregarPrestamo(prestamo2);
 
-            // Prueba de eliminación de préstamo
-            Console.WriteLine("\nEliminar préstamo ID 3:");
-            bool prestamoEliminado = prestamoService.EliminarPrestamo(3);
-            Console.WriteLine(prestamoEliminado
-                ? "Préstamo eliminado correctamente."
-                : "No se encontró el préstamo.");
+                Console.WriteLine("\nPRÉSTAMOS REGISTRADOS:");
 
-            Console.WriteLine("\nPréstamos restantes:");
-            foreach (Prestamo prestamo in prestamoService.ObtenerTodos())
-                Console.WriteLine(prestamo.ResumenCorto());
+                foreach (Prestamo prestamo in prestamoService.ObtenerTodos())
+                    Console.WriteLine(prestamo.ResumenCorto());
 
-            Console.WriteLine("\n====================================");
-            Console.WriteLine(" FIN DE LAS PRUEBAS DE SERVICIOS");
-            Console.WriteLine("====================================");
+                Console.WriteLine("\nBuscar préstamo por ID:");
+
+                Console.WriteLine(
+                    prestamoService.BuscarPorId(idPrestamo1)
+                    ?.ResumenCorto() ?? "Préstamo no encontrado.");
+
+                // 4. DEVOLUCIÓN TRANSACCIONAL
+                Console.WriteLine("\nREGISTRAR DEVOLUCIÓN:");
+
+                bool devolucionCorrecta =
+                    prestamoService.DevolverPrestamo(idPrestamo1);
+
+                Console.WriteLine(
+                    devolucionCorrecta
+                    ? "Devolución registrada correctamente."
+                    : "No fue posible registrar la devolución.");
+
+                Console.WriteLine("\nPRÉSTAMOS DESPUÉS DE LA DEVOLUCIÓN:");
+
+                foreach (Prestamo prestamo in prestamoService.ObtenerTodos())
+                    Console.WriteLine(prestamo.ResumenCorto());
+
+                // 5. INDICADORES DE PRÉSTAMOS
+                Console.WriteLine("\nINDICADORES DE PRÉSTAMOS:");
+
+                Console.WriteLine(
+                    $"Total: {prestamoService.ObtenerTotalPrestamos()}");
+
+                Console.WriteLine(
+                    $"Activos: {prestamoService.ObtenerPrestamosActivos()}");
+
+                Console.WriteLine(
+                    $"Vencidos: {prestamoService.ObtenerPrestamosVencidos()}");
+
+                Console.WriteLine(
+                    $"Devueltos: {prestamoService.ObtenerPrestamosDevueltos()}");
+
+                Console.WriteLine(
+                    $"Promedio de días: {prestamoService.ObtenerPromedioDiasPrestamo()}");
+
+                Console.WriteLine("\n====================================");
+                Console.WriteLine(" FIN DE LAS PRUEBAS DE SERVICIOS");
+                Console.WriteLine("====================================");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("\nERROR DURANTE LA DEMOSTRACIÓN:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }
