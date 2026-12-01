@@ -13,10 +13,46 @@ namespace system_books.Services
             _prestamoRepository = prestamoRepository;
         }
 
-        // Agregar un préstamo
-        public void AgregarPrestamo(Prestamo prestamo)
+        // Agregar un préstamo mediante una transacción
+        public int AgregarPrestamo(Prestamo prestamo)
         {
-            _prestamoRepository.Add(prestamo);
+            if (prestamo == null)
+            {
+                throw new ArgumentNullException(nameof(prestamo));
+            }
+
+            if (prestamo.Libro == null || prestamo.Libro.Id <= 0)
+            {
+                throw new ArgumentException(
+                    "Debe seleccionar un libro válido.");
+            }
+
+            if (prestamo.Usuario == null || prestamo.Usuario.Id <= 0)
+            {
+                throw new ArgumentException(
+                    "Debe seleccionar un usuario válido.");
+            }
+
+            if (prestamo.FechaVencimiento.Date <
+                prestamo.FechaPrestamo.Date)
+            {
+                throw new ArgumentException(
+                    "La fecha de vencimiento no puede ser anterior a la fecha del préstamo.");
+            }
+
+            return _prestamoRepository.RegistrarPrestamo(prestamo);
+        }
+
+        // Registrar devolución mediante una transacción
+        public bool DevolverPrestamo(int id)
+        {
+            if (id <= 0)
+            {
+                throw new ArgumentException(
+                    "El ID del préstamo debe ser válido.");
+            }
+
+            return _prestamoRepository.RegistrarDevolucion(id);
         }
 
         // Eliminar un préstamo por su ID
@@ -24,15 +60,13 @@ namespace system_books.Services
         {
             Prestamo? prestamo = BuscarPorId(id);
 
-            if (prestamo != null)
+            if (prestamo == null)
             {
-                // La interfaz actual no incluye Delete.
-                // Se implementará cuando definamos la operación correspondiente.
-                throw new NotSupportedException(
-                    "La eliminación de préstamos todavía no está implementada en el repositorio.");
+                return false;
             }
 
-            return false;
+            throw new NotSupportedException(
+                "No se permite eliminar préstamos desde el servicio.");
         }
 
         // Obtener todos los préstamos
