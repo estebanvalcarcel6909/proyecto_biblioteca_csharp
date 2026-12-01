@@ -2,6 +2,8 @@
 using System;
 using system_books.Models;
 using system_books.Services;
+using system_books.Data;
+using system_books.Repositories;
 
 namespace system_books.Examples
 {
@@ -14,7 +16,11 @@ namespace system_books.Examples
             Console.WriteLine("====================================");
 
             // 1. LIBROS
-            LibroService libroService = new LibroService();
+            Database database = new Database();
+            database.Initialize();
+
+            ILibroRepository libroRepository = new LibroRepository(database);
+            LibroService libroService = new LibroService(libroRepository);
 
             Libro libro1 = new Libro(
                 1, "Cien años de soledad", "Gabriel García Márquez",
@@ -75,12 +81,15 @@ namespace system_books.Examples
                 Console.WriteLine(libro.ResumenCorto());
 
             // 2. USUARIOS
-            UsuarioService usuarioService = new UsuarioService();
+            IUsuarioRepository usuarioRepository = new UsuarioRepository(database);
+            UsuarioService usuarioService = new UsuarioService(usuarioRepository);
 
             Usuario usuario1 = new Usuario(1, "Carlos", "Pérez",
                 "carlos@gmail.com", "3001111111");
+
             Usuario usuario2 = new Usuario(2, "Ana", "Gómez",
                 "ana@gmail.com", "3002222222");
+
             Usuario usuario3 = new Usuario(3, "Luis", "Rodríguez",
                 "luis@gmail.com", "3003333333");
 
@@ -123,21 +132,25 @@ namespace system_books.Examples
                 Console.WriteLine(usuario.ResumenCorto());
 
             // 3. PRÉSTAMOS
-            PrestamoService prestamoService = new PrestamoService();
+            IPrestamoRepository prestamoRepository = new PrestamoRepository(database);
+            PrestamoService prestamoService = new PrestamoService(prestamoRepository);
 
             Prestamo prestamo1 = new Prestamo(
                 1, libro1, usuario1, DateTime.Now.AddDays(-3),
                 DateTime.Now.AddDays(7));
+
             prestamo1.Estado = EstadoPrestamo.Activo;
 
             Prestamo prestamo2 = new Prestamo(
                 2, libro2, usuario2, DateTime.Now.AddDays(-15),
                 DateTime.Now.AddDays(-5));
+
             prestamo2.Estado = EstadoPrestamo.Vencido;
 
             Prestamo prestamo3 = new Prestamo(
                 3, libro3, usuario3, DateTime.Now.AddDays(-10),
                 DateTime.Now.AddDays(-3));
+
             prestamo3.Estado = EstadoPrestamo.Devuelto;
             prestamo3.FechaDevolucion = DateTime.Now.AddDays(-2);
 
