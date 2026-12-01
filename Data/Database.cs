@@ -55,8 +55,10 @@ namespace system_books.Data
 
                 CREATE TABLE IF NOT EXISTS usuarios (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    documento TEXT NOT NULL UNIQUE,
                     nombre TEXT NOT NULL,
+                    apellido TEXT NOT NULL,
+                    correo TEXT NOT NULL UNIQUE,
+                    telefono TEXT NOT NULL,
                     activo INTEGER NOT NULL DEFAULT 1
                         CHECK (activo IN (0, 1))
                 ) STRICT;
