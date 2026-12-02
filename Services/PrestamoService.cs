@@ -10,16 +10,14 @@ namespace system_books.Services
 
         public PrestamoService(IPrestamoRepository prestamoRepository)
         {
+            ArgumentNullException.ThrowIfNull(prestamoRepository);
             _prestamoRepository = prestamoRepository;
         }
 
-        // Agregar un préstamo mediante una transacción
+        // Registrar un préstamo mediante el repositorio y su transacción.
         public int AgregarPrestamo(Prestamo prestamo)
         {
-            if (prestamo == null)
-            {
-                throw new ArgumentNullException(nameof(prestamo));
-            }
+            ArgumentNullException.ThrowIfNull(prestamo);
 
             if (prestamo.Libro == null || prestamo.Libro.Id <= 0)
             {
@@ -43,7 +41,7 @@ namespace system_books.Services
             return _prestamoRepository.RegistrarPrestamo(prestamo);
         }
 
-        // Registrar devolución mediante una transacción
+        // Registrar una devolución mediante el repositorio y su transacción.
         public bool DevolverPrestamo(int id)
         {
             if (id <= 0)
@@ -55,9 +53,15 @@ namespace system_books.Services
             return _prestamoRepository.RegistrarDevolucion(id);
         }
 
-        // Eliminar un préstamo por su ID
+        // No se permite eliminar préstamos para conservar el historial.
         public bool EliminarPrestamo(int id)
         {
+            if (id <= 0)
+            {
+                throw new ArgumentException(
+                    "El ID del préstamo debe ser válido.");
+            }
+
             Prestamo? prestamo = BuscarPorId(id);
 
             if (prestamo == null)
@@ -69,19 +73,25 @@ namespace system_books.Services
                 "No se permite eliminar préstamos desde el servicio.");
         }
 
-        // Obtener todos los préstamos
+        // Obtener todos los préstamos.
         public List<Prestamo> ObtenerTodos()
         {
             return _prestamoRepository.GetAll();
         }
 
-        // Buscar préstamo por ID
+        // Buscar préstamo por ID.
         public Prestamo? BuscarPorId(int id)
         {
+            if (id <= 0)
+            {
+                throw new ArgumentException(
+                    "El ID del préstamo debe ser válido.");
+            }
+
             return _prestamoRepository.GetById(id);
         }
 
-        // Buscar préstamos por estado
+        // Buscar préstamos por estado.
         public List<Prestamo> BuscarPorEstado(EstadoPrestamo estado)
         {
             return _prestamoRepository.GetAll()
@@ -89,7 +99,7 @@ namespace system_books.Services
                 .ToList();
         }
 
-        // Buscar préstamos vencidos
+        // Buscar préstamos vencidos.
         public List<Prestamo> BuscarVencidos()
         {
             return _prestamoRepository.GetAll()
@@ -97,7 +107,7 @@ namespace system_books.Services
                 .ToList();
         }
 
-        // Ordenar préstamos por fecha de vencimiento
+        // Ordenar préstamos por fecha de vencimiento.
         public List<Prestamo> OrdenarPorFechaVencimiento()
         {
             return _prestamoRepository.GetAll()
@@ -105,19 +115,19 @@ namespace system_books.Services
                 .ToList();
         }
 
-        // KPI: cantidad total de préstamos
+        // KPI: cantidad total de préstamos.
         public int ObtenerTotalPrestamos()
         {
             return _prestamoRepository.Count();
         }
 
-        // KPI: cantidad de préstamos activos
+        // KPI: cantidad de préstamos activos.
         public int ObtenerPrestamosActivos()
         {
             return _prestamoRepository.CountActivos();
         }
 
-        // KPI: cantidad de préstamos vencidos
+        // KPI: cantidad de préstamos vencidos.
         public int ObtenerPrestamosVencidos()
         {
             return _prestamoRepository.GetAll()
@@ -126,7 +136,7 @@ namespace system_books.Services
                     prestamo.EstaVencido());
         }
 
-        // KPI: cantidad de préstamos devueltos
+        // KPI: cantidad de préstamos devueltos.
         public int ObtenerPrestamosDevueltos()
         {
             return _prestamoRepository.GetAll()
@@ -134,7 +144,7 @@ namespace system_books.Services
                     prestamo.Estado == EstadoPrestamo.Devuelto);
         }
 
-        // KPI: promedio de días de préstamo
+        // KPI: promedio de días de préstamo.
         public double ObtenerPromedioDiasPrestamo()
         {
             List<Prestamo> prestamos = _prestamoRepository.GetAll();
