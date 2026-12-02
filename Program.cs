@@ -4,14 +4,10 @@ using System.Collections.Generic;
 using System.Linq;
 using system_books.Models;
 using system_books.Data;
-using system_books.Repositories;
 
 class Program
 {
-    private static Database _database = null!;
-    private static ILibroRepository _libros = null!;
-    private static IUsuarioRepository _usuarios = null!;
-    private static IPrestamoRepository _prestamos = null!;
+    private static BibliotecaContext _context = null!;
 
     static void Main()
     {
@@ -31,12 +27,7 @@ class Program
     // INICIALIZACIÓN DE SQLITE Y REPOSITORIOS
     static void InicializarSistema()
     {
-        _database = new Database();
-        _database.Initialize();
-
-        _libros = new LibroRepository(_database);
-        _usuarios = new UsuarioRepository(_database);
-        _prestamos = new PrestamoRepository(_database);
+        _context = new BibliotecaContext();
     }
 
     // MENÚ PRINCIPAL
@@ -79,8 +70,10 @@ class Program
                     ShowPersistenceMenu();
                     break;
                 case 6:
-                    ConfirmExitAndSave();
-                    continuar = false;
+                    if (ConfirmExitAndSave())
+                    {
+                        continuar = false;
+                    }
                     break;
                 case 7:
                     ProbarModelos();
@@ -150,10 +143,10 @@ class Program
             string isbn = ReadText();
 
             Console.Write("Año de publicación: ");
-            int anio = ReadOption("Ingrese un año válido: ", 0, DateTime.Now.Year);
+            int anio = ReadOption("Ingrese un año válido: ", 1, DateTime.Now.Year);
 
             Libro libro = new Libro(0, titulo, autor, isbn, anio);
-            int id = _libros.Add(libro);
+            int id = _context.LibroService.AgregarLibro(libro);
 
             Console.WriteLine();
             Console.WriteLine("Libro registrado correctamente.");
@@ -207,7 +200,7 @@ class Program
 
         try
         {
-            List<Libro> libros = _libros.GetAll();
+            List<Libro> libros = _context.LibroService.ObtenerTodos();
 
             if (libros.Count == 0)
             {
@@ -234,7 +227,7 @@ class Program
 
         try
         {
-            List<Libro> libros = _libros.GetAll()
+            List<Libro> libros = _context.LibroService.ObtenerTodos()
                 .Where(l => l.Disponible)
                 .ToList();
 
@@ -255,7 +248,7 @@ class Program
 
         try
         {
-            List<Libro> libros = _libros.GetAll()
+            List<Libro> libros = _context.LibroService.ObtenerTodos()
                 .Where(l => !l.Disponible)
                 .ToList();
 
@@ -279,7 +272,7 @@ class Program
 
         try
         {
-            Libro? libro = _libros.GetById(id);
+            Libro? libro = _context.LibroService.BuscarPorId(id);
 
             if (libro == null)
             {
@@ -308,7 +301,7 @@ class Program
 
         try
         {
-            Libro? libro = _libros.GetById(id);
+            Libro? libro = _context.LibroService.BuscarPorId(id);
 
             if (libro == null)
             {
@@ -335,7 +328,7 @@ class Program
             if (!string.IsNullOrWhiteSpace(entradaAnio))
             {
                 if (int.TryParse(entradaAnio, out int anio) &&
-                    anio >= 0 && anio <= DateTime.Now.Year)
+                    anio >= 1 && anio <= DateTime.Now.Year)
                 {
                     libro.AnioPublicacion = anio;
                 }
@@ -347,7 +340,7 @@ class Program
                 }
             }
 
-            bool actualizado = _libros.Update(libro);
+            bool actualizado = _context.LibroService.ActualizarLibro(libro);
 
             Console.WriteLine(actualizado
                 ? "Libro actualizado correctamente."
@@ -371,7 +364,7 @@ class Program
 
         try
         {
-            Libro? libro = _libros.GetById(id);
+            Libro? libro = _context.LibroService.BuscarPorId(id);
 
             if (libro == null)
             {
@@ -388,7 +381,7 @@ class Program
 
                 if (respuesta == "S")
                 {
-                    bool eliminado = _libros.Delete(id);
+                    bool eliminado = _context.LibroService.EliminarLibro(libro.ISBN);
                     Console.WriteLine(eliminado
                         ? "Libro eliminado correctamente."
                         : "No se pudo eliminar el libro.");
@@ -474,7 +467,7 @@ class Program
                 0, nombre, apellido, correo, telefono
             );
 
-            int id = _usuarios.Add(usuario);
+            int id = _context.UsuarioService.AgregarUsuario(usuario);
 
             Console.WriteLine();
             Console.WriteLine("Usuario registrado correctamente.");
@@ -495,7 +488,7 @@ class Program
 
         try
         {
-            List<Usuario> usuarios = _usuarios.GetAll();
+            List<Usuario> usuarios = _context.UsuarioService.ObtenerTodos();
 
             if (usuarios.Count == 0)
             {
@@ -525,7 +518,7 @@ class Program
 
         try
         {
-            Usuario? usuario = _usuarios.GetById(id);
+            Usuario? usuario = _context.UsuarioService.BuscarPorId(id);
 
             if (usuario == null)
                 Console.WriteLine("No se encontró el usuario.");
@@ -550,7 +543,7 @@ class Program
 
         try
         {
-            Usuario? usuario = _usuarios.GetById(id);
+            Usuario? usuario = _context.UsuarioService.BuscarPorId(id);
 
             if (usuario == null)
             {
@@ -581,7 +574,7 @@ class Program
             if (!string.IsNullOrWhiteSpace(telefono))
                 usuario.Telefono = telefono.Trim();
 
-            bool actualizado = _usuarios.Update(usuario);
+            bool actualizado = _context.UsuarioService.ActualizarUsuario(usuario);
 
             Console.WriteLine(actualizado
                 ? "Usuario actualizado correctamente."
@@ -605,7 +598,7 @@ class Program
 
         try
         {
-            Usuario? usuario = _usuarios.GetById(id);
+            Usuario? usuario = _context.UsuarioService.BuscarPorId(id);
 
             if (usuario == null)
             {
@@ -613,7 +606,7 @@ class Program
             }
             else
             {
-                List<Prestamo> prestamosUsuario = _prestamos.GetByUsuario(id);
+                List<Prestamo> prestamosUsuario = _context.PrestamoService.ObtenerTodos().Where(p => p.Usuario.Id == id).ToList();
                 bool tienePrestamosActivos = prestamosUsuario.Any(
                     p => p.Estado == EstadoPrestamo.Activo
                 );
@@ -629,7 +622,7 @@ class Program
 
                     if (respuesta == "S")
                     {
-                        bool eliminado = _usuarios.Delete(id);
+                        bool eliminado = _context.UsuarioService.EliminarUsuario(id);
                         Console.WriteLine(eliminado
                             ? "Usuario eliminado correctamente."
                             : "No se pudo eliminar el usuario.");
@@ -702,8 +695,8 @@ class Program
             Console.Write("ID del usuario: ");
             int usuarioId = ReadPositiveInt();
 
-            Libro? libro = _libros.GetById(libroId);
-            Usuario? usuario = _usuarios.GetById(usuarioId);
+            Libro? libro = _context.LibroService.BuscarPorId(libroId);
+            Usuario? usuario = _context.UsuarioService.BuscarPorId(usuarioId);
 
             if (libro == null)
             {
@@ -731,7 +724,7 @@ class Program
                     DateTime.Now.AddDays(14)
                 );
 
-                int id = _prestamos.RegistrarPrestamo(prestamo);
+                int id = _context.PrestamoService.AgregarPrestamo(prestamo);
 
                 Console.WriteLine("Préstamo registrado correctamente.");
                 Console.WriteLine("ID del préstamo: " + id);
@@ -787,7 +780,7 @@ class Program
 
         try
         {
-            MostrarPrestamos(_prestamos.GetAll());
+            MostrarPrestamos(_context.PrestamoService.ObtenerTodos());
         }
         catch (Exception ex)
         {
@@ -804,7 +797,7 @@ class Program
 
         try
         {
-            MostrarPrestamos(_prestamos.GetPrestamosActivos());
+            MostrarPrestamos(_context.PrestamoService.BuscarPorEstado(EstadoPrestamo.Activo));
         }
         catch (Exception ex)
         {
@@ -821,7 +814,7 @@ class Program
 
         try
         {
-            List<Prestamo> prestamos = _prestamos.GetAll()
+            List<Prestamo> prestamos = _context.PrestamoService.ObtenerTodos()
                 .Where(p => p.Estado == EstadoPrestamo.Devuelto)
                 .ToList();
 
@@ -845,7 +838,7 @@ class Program
 
         try
         {
-            Prestamo? prestamo = _prestamos.GetById(id);
+            Prestamo? prestamo = _context.PrestamoService.BuscarPorId(id);
 
             if (prestamo == null)
                 Console.WriteLine("No se encontró el préstamo.");
@@ -870,7 +863,7 @@ class Program
 
         try
         {
-            bool devuelto = _prestamos.RegistrarDevolucion(id);
+            bool devuelto = _context.PrestamoService.DevolverPrestamo(id);
 
             Console.WriteLine(devuelto
                 ? "Devolución registrada correctamente."
@@ -929,7 +922,7 @@ class Program
 
         try
         {
-            List<Libro> resultados = _libros.Search(criterio);
+            List<Libro> resultados = _context.LibroService.Buscar(criterio);
             MostrarLibros(resultados);
         }
         catch (Exception ex)
@@ -949,7 +942,7 @@ class Program
 
         try
         {
-            List<Usuario> resultados = _usuarios.Search(criterio);
+            List<Usuario> resultados = _context.UsuarioService.Buscar(criterio);
 
             if (resultados.Count == 0)
                 Console.WriteLine("No se encontraron usuarios.");
@@ -1012,7 +1005,7 @@ class Program
 
         try
         {
-            Usuario? usuario = _usuarios.GetById(id);
+            Usuario? usuario = _context.UsuarioService.BuscarPorId(id);
 
             if (usuario == null)
             {
@@ -1021,7 +1014,7 @@ class Program
             else
             {
                 MostrarUsuario(usuario);
-                MostrarPrestamos(_prestamos.GetByUsuario(id));
+                MostrarPrestamos(_context.PrestamoService.ObtenerTodos().Where(p => p.Usuario.Id == id).ToList());
             }
         }
         catch (Exception ex)
@@ -1042,7 +1035,7 @@ class Program
 
         try
         {
-            Libro? libro = _libros.GetById(id);
+            Libro? libro = _context.LibroService.BuscarPorId(id);
 
             if (libro == null)
             {
@@ -1051,7 +1044,7 @@ class Program
             else
             {
                 MostrarLibro(libro);
-                MostrarPrestamos(_prestamos.GetByLibro(id));
+                MostrarPrestamos(_context.PrestamoService.ObtenerTodos().Where(p => p.Libro.Id == id).ToList());
             }
         }
         catch (Exception ex)
@@ -1069,9 +1062,7 @@ class Program
 
         try
         {
-            List<Prestamo> vencidos = _prestamos.GetPrestamosActivos()
-                .Where(p => p.FechaVencimiento.Date < DateTime.Now.Date)
-                .ToList();
+            List<Prestamo> vencidos = _context.PrestamoService.BuscarVencidos();
 
             MostrarPrestamos(vencidos);
         }
@@ -1090,33 +1081,30 @@ class Program
 
         try
         {
-            List<Libro> libros = _libros.GetAll();
-            List<Usuario> usuarios = _usuarios.GetAll();
-            List<Prestamo> prestamos = _prestamos.GetAll();
-
-            Console.WriteLine("Total de libros: " + libros.Count);
+            Console.WriteLine("Total de libros: " +
+                _context.LibroService.ObtenerTotalLibros());
             Console.WriteLine("Libros disponibles: " +
-                libros.Count(l => l.Disponible));
+                _context.LibroService.ObtenerLibrosDisponibles());
             Console.WriteLine("Libros prestados: " +
-                libros.Count(l => !l.Disponible));
+                _context.LibroService.ObtenerLibrosPrestados());
 
             Console.WriteLine();
-            Console.WriteLine("Total de usuarios: " + usuarios.Count);
+            Console.WriteLine("Total de usuarios: " +
+                _context.UsuarioService.ObtenerTotalUsuarios());
             Console.WriteLine("Usuarios activos: " +
-                usuarios.Count(u => u.Activo));
+                _context.UsuarioService.ObtenerUsuariosActivos());
             Console.WriteLine("Usuarios inactivos: " +
-                usuarios.Count(u => !u.Activo));
+                _context.UsuarioService.ObtenerUsuariosInactivos());
 
             Console.WriteLine();
-            Console.WriteLine("Total de préstamos: " + prestamos.Count);
+            Console.WriteLine("Total de préstamos: " +
+                _context.PrestamoService.ObtenerTotalPrestamos());
             Console.WriteLine("Préstamos activos: " +
-                prestamos.Count(p => p.Estado == EstadoPrestamo.Activo));
+                _context.PrestamoService.ObtenerPrestamosActivos());
             Console.WriteLine("Préstamos devueltos: " +
-                prestamos.Count(p => p.Estado == EstadoPrestamo.Devuelto));
+                _context.PrestamoService.ObtenerPrestamosDevueltos());
             Console.WriteLine("Préstamos vencidos: " +
-                prestamos.Count(p =>
-                    p.Estado == EstadoPrestamo.Activo &&
-                    p.FechaVencimiento.Date < DateTime.Now.Date));
+                _context.PrestamoService.ObtenerPrestamosVencidos());
         }
         catch (Exception ex)
         {
@@ -1206,7 +1194,7 @@ class Program
     }
 
     // CONFIRMACIÓN DE SALIDA
-    static void ConfirmExitAndSave()
+    static bool ConfirmExitAndSave()
     {
         Console.Write("¿Desea salir del sistema? (S/N): ");
         string respuesta = (Console.ReadLine() ?? "").Trim().ToUpper();
@@ -1215,11 +1203,12 @@ class Program
         {
             Console.WriteLine("Los cambios ya están almacenados en SQLite.");
             Console.WriteLine("Saliendo del sistema de biblioteca.");
+            return true;
         }
-        else
-        {
-            Console.WriteLine("Regresando al menú principal.");
-        }
+
+        Console.WriteLine("Regresando al menú principal.");
+        Pause();
+        return false;
     }
 
     // MÉTODOS AUXILIARES PARA MOSTRAR INFORMACIÓN
