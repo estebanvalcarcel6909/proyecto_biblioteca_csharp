@@ -1,17 +1,22 @@
 
 using system_books.Models;
+using system_books.Repositories;
 
 namespace system_books.Services
 {
     public class UsuarioService
     {
-        // Colección dinámica de usuarios
-        private List<Usuario> usuarios = new List<Usuario>();
+        private readonly IUsuarioRepository _usuarioRepository;
+
+        public UsuarioService(IUsuarioRepository usuarioRepository)
+        {
+            _usuarioRepository = usuarioRepository;
+        }
 
         // Agregar un usuario
         public void AgregarUsuario(Usuario usuario)
         {
-            usuarios.Add(usuario);
+            _usuarioRepository.Add(usuario);
         }
 
         // Eliminar un usuario por su ID
@@ -21,8 +26,7 @@ namespace system_books.Services
 
             if (usuario != null)
             {
-                usuarios.Remove(usuario);
-                return true;
+                return _usuarioRepository.Delete(id);
             }
 
             return false;
@@ -31,49 +35,51 @@ namespace system_books.Services
         // Obtener todos los usuarios
         public List<Usuario> ObtenerTodos()
         {
-            return new List<Usuario>(usuarios);
+            return _usuarioRepository.GetAll();
         }
 
         // Buscar usuario por ID
         public Usuario? BuscarPorId(int id)
         {
-            return usuarios.FirstOrDefault(usuario =>
-                usuario.Id == id);
+            return _usuarioRepository.GetById(id);
         }
 
         // Buscar usuarios por nombre
         public List<Usuario> BuscarPorNombre(string nombre)
         {
-            return usuarios.Where(usuario =>
-                usuario.Nombre.Contains(
-                    nombre,
-                    StringComparison.OrdinalIgnoreCase))
+            return _usuarioRepository.Search(nombre)
+                .Where(usuario =>
+                    usuario.Nombre.Contains(
+                        nombre,
+                        StringComparison.OrdinalIgnoreCase))
                 .ToList();
         }
 
         // Buscar usuarios por apellido
         public List<Usuario> BuscarPorApellido(string apellido)
         {
-            return usuarios.Where(usuario =>
-                usuario.Apellido.Contains(
-                    apellido,
-                    StringComparison.OrdinalIgnoreCase))
+            return _usuarioRepository.Search(apellido)
+                .Where(usuario =>
+                    usuario.Apellido.Contains(
+                        apellido,
+                        StringComparison.OrdinalIgnoreCase))
                 .ToList();
         }
 
         // Buscar usuarios por correo
         public Usuario? BuscarPorCorreo(string correo)
         {
-            return usuarios.FirstOrDefault(usuario =>
-                usuario.Correo.Equals(
-                    correo,
-                    StringComparison.OrdinalIgnoreCase));
+            return _usuarioRepository.Search(correo)
+                .FirstOrDefault(usuario =>
+                    usuario.Correo.Equals(
+                        correo,
+                        StringComparison.OrdinalIgnoreCase));
         }
 
         // Ordenar usuarios por nombre
         public List<Usuario> OrdenarPorNombre()
         {
-            return usuarios
+            return _usuarioRepository.GetAll()
                 .OrderBy(usuario => usuario.Nombre)
                 .ThenBy(usuario => usuario.Apellido)
                 .ToList();
@@ -82,19 +88,21 @@ namespace system_books.Services
         // KPI: cantidad total de usuarios
         public int ObtenerTotalUsuarios()
         {
-            return usuarios.Count;
+            return _usuarioRepository.Count();
         }
 
         // KPI: cantidad de usuarios activos
         public int ObtenerUsuariosActivos()
         {
-            return usuarios.Count(usuario => usuario.Activo);
+            return _usuarioRepository.GetAll()
+                .Count(usuario => usuario.Activo);
         }
 
         // KPI: cantidad de usuarios inactivos
         public int ObtenerUsuariosInactivos()
         {
-            return usuarios.Count(usuario => !usuario.Activo);
+            return _usuarioRepository.GetAll()
+                .Count(usuario => !usuario.Activo);
         }
     }
 }
